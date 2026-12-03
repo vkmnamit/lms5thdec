@@ -66,6 +66,7 @@ export default async function handler(request, response) {
         requestPath: url.pathname,
         urlValues: url.searchParams.getAll(routeParameter),
         queryValue: request.query?.[routeParameter],
+        otherQueryKeys: [...url.searchParams.keys()].filter(key => key !== routeParameter),
       }));
     }
     const body = request.method !== 'HEAD' && result.body ? Buffer.from(await result.arrayBuffer()) : undefined;
