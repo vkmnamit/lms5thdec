@@ -11,7 +11,10 @@ let replay;
 
 export function handleVercelPreview(request) {
   const url = new URL(request.url);
-  const routedPath = url.searchParams.get(routeParameter);
+  const routeSegments = url.searchParams.getAll(routeParameter);
+  const routedPath = routeSegments.length > 1
+    ? '/' + routeSegments.map(segment => segment.replace(/^\/+|\/+$/g, '')).filter(Boolean).join('/')
+    : routeSegments[0];
   if (url.pathname === '/api/mirror' || url.pathname === '/api/mirror/') {
     if (!routedPath?.startsWith('/') || routedPath.startsWith('//')) {
       return new Response('Mirror route unavailable.', { status: 404, headers });
@@ -42,14 +45,17 @@ export default async function handler(request, response) {
       return response.end('Invalid preview URL.');
     }
     for (const [key, value] of Object.entries(request.query || {})) {
-      if (url.searchParams.has(key)) continue;
       const values = Array.isArray(value) ? value : [value];
       if (key === routeParameter && values.length > 1) {
         const segments = values.map(item => typeof item === 'string' ? item.replace(/^\/+|\/+$/g, '') : '')
           .filter(Boolean);
-        if (segments.length) url.searchParams.set(key, '/' + segments.join('/'));
+        if (segments.length) {
+          url.searchParams.delete(key);
+          url.searchParams.set(key, '/' + segments.join('/'));
+        }
         continue;
       }
+      if (url.searchParams.has(key)) continue;
       for (const item of values) {
         if (typeof item === 'string') url.searchParams.append(key, item);
       }

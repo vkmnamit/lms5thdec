@@ -28,20 +28,31 @@ test('Vercel routes course and problem URLs through the mirror function', async 
 });
 
 test('Node adapter joins wildcard rewrite path segments', async () => {
-  let status;
-  let body;
-  await nodeHandler({
-    method: 'GET',
-    url: '/api/mirror',
-    query: { __lms_replay_path: ['/courses', 'competitive-coding'] },
-    headers: { host: 'preview.example.test' },
-  }, {
-    writeHead(code) { status = code; },
-    end(value) { body = value; },
-  });
+  const repeatedQuery = dispatch(
+    '/api/mirror?__lms_replay_path=%2Fcourses&__lms_replay_path=competitive-coding',
+  );
+  assert.equal(repeatedQuery.status, 200);
+  assert.match(await repeatedQuery.text(), /Competitive Coding/);
 
-  assert.equal(status, 200);
-  assert.match(body.toString(), /Competitive Coding/);
+  for (const url of [
+    '/api/mirror',
+    '/api/mirror?__lms_replay_path=%2Fcourses',
+  ]) {
+    let status;
+    let body;
+    await nodeHandler({
+      method: 'GET',
+      url,
+      query: { __lms_replay_path: ['/courses', 'competitive-coding'] },
+      headers: { host: 'preview.example.test' },
+    }, {
+      writeHead(code) { status = code; },
+      end(value) { body = value; },
+    });
+
+    assert.equal(status, 200);
+    assert.match(body.toString(), /Competitive Coding/);
+  }
 });
 
 test('Vercel opens the dashboard and solve pages without a password', async () => {
