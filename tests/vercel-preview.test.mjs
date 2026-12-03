@@ -27,6 +27,18 @@ test('Vercel routes course and problem URLs through the mirror function', async 
   }
 });
 
+test('Vercel route capture parameters do not affect mirrored page lookup', async () => {
+  const course = dispatch('/courses/competitive-coding?coursePath=competitive-coding');
+  assert.equal(course.status, 200);
+  assert.match(await course.text(), /Competitive Coding/);
+
+  const problem = dispatch(
+    '/problems/os26-32-follow-the-fat-chain/solve?problemPath=os26-32-follow-the-fat-chain&courseId=cmukqulxo07b92iuftcmscwzy',
+  );
+  assert.equal(problem.status, 200);
+  assert.match(await problem.text(), /Follow the FAT Chain/);
+});
+
 test('Node adapter joins wildcard rewrite path segments', async () => {
   const repeatedQuery = dispatch(
     '/api/mirror?__lms_replay_path=%2Fcourses&__lms_replay_path=competitive-coding',

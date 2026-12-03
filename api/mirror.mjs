@@ -2,6 +2,7 @@ import path from 'node:path';
 import { createLmsMirrorHandler } from '../dynamic-mirror-lms.mjs';
 
 const routeParameter = '__lms_replay_path';
+const routeCaptureParameters = ['coursePath', 'problemPath', 'path'];
 const headers = {
   'cache-control': 'no-store',
   'content-type': 'text/plain; charset=utf-8',
@@ -22,6 +23,7 @@ export function handleVercelPreview(request) {
     url.pathname = routedPath;
   }
   url.searchParams.delete(routeParameter);
+  for (const parameter of routeCaptureParameters) url.searchParams.delete(parameter);
 
   replay ??= createLmsMirrorHandler(path.join(process.cwd(), 'mirror-data'));
   const response = replay(request, url);
@@ -61,14 +63,6 @@ export default async function handler(request, response) {
       }
     }
     const result = handleVercelPreview({ url: url.href, method: request.method, headers: new Headers(request.headers) });
-    if (result.status === 404) {
-      result.headers.set('x-mirror-route-debug', JSON.stringify({
-        requestPath: url.pathname,
-        urlValues: url.searchParams.getAll(routeParameter),
-        queryValue: request.query?.[routeParameter],
-        otherQueryKeys: [...url.searchParams.keys()].filter(key => key !== routeParameter),
-      }));
-    }
     const body = request.method !== 'HEAD' && result.body ? Buffer.from(await result.arrayBuffer()) : undefined;
     response.writeHead(result.status, Object.fromEntries(result.headers));
     return response.end(body);
