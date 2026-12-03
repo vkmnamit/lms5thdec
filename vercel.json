@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "npm install --omit=dev",
+  "outputDirectory": "vercel-public",
+  "functions": {
+    "api/mirror.mjs": {
+      "includeFiles": "{mirror-data/**,dynamic-mirror-privacy.css,dynamic-mirror-solve-nav.css,dynamic-mirror-solve-nav.js}"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/mirror?__lms_replay_path=/" },
+    { "source": "/:path*", "destination": "/api/mirror?__lms_replay_path=/:path*" }
+  ]
+}

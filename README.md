@@ -8,6 +8,12 @@ The dashboard links to the course catalog, available course pages, the problem b
 
 The private repository contains an anonymized preview. Session credentials, account profile details, student grades, and quiz pages are outside the preview data.
 
+## Deploy on Vercel
+
+Connect this repository with the root directory set to the repository root. The committed Vercel configuration creates a Node function for the dashboard, question pages, and assets. It packages the preview data with that function, outside the public static files.
+
+In the Vercel project, add `LMS_PREVIEW_PASSWORD` to the environment you are deploying, then deploy the latest commit. Open `/dashboard` and enter `preview` as the username and the preview password you set. Choose a password separate from your LMS login. Without a configured preview password, the hosted archive remains locked.
+
 ## Refresh the local capture
 
 Only capture pages you are authorized to access. Keep the Playwright session and raw capture under the ignored `output/` directory.

@@ -9,5 +9,5 @@
     "capture": "node dynamic-mirror.mjs --lms-batch",
     "extract": "node extract-lms-urls.mjs"
   },
-  "dependencies": { "playwright": "^1.63.0" }
+  "devDependencies": { "playwright": "^1.63.0" }
 }

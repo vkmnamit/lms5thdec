@@ -351,24 +351,24 @@ function dashboard(manifest, solveCount) {
     '</nav></header><main><h2>Course pages</h2><ul>' + courseLinks + '</ul></main></body></html>';
 }
 
-export function serveLmsMirror(directory, port) {
+export function createLmsMirrorHandler(directory) {
   const manifestFile = path.join(directory, 'manifest.json');
   let manifest = readJSON(manifestFile);
   let modified = fs.statSync(manifestFile).mtimeMs;
   let solves = availableSolves(manifest);
   let privacy = createMirrorPrivacy(readMirrorIdentity(directory, manifest));
-  const local = 'http://127.0.0.1:' + port;
   const policy = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
   const solveBarFiles = {
     '/_mirror/privacy.css': { name: './dynamic-mirror-privacy.css', type: 'text/css; charset=utf-8' },
     '/_mirror/solve-nav.css': { name: './dynamic-mirror-solve-nav.css', type: 'text/css; charset=utf-8' },
     '/_mirror/solve-nav.js': { name: './dynamic-mirror-solve-nav.js', type: 'text/javascript; charset=utf-8' },
   };
-  const server = http.createServer((request, response) => {
-    const send = (status, type, body) => {
-      response.writeHead(status, { 'content-type': type, 'content-security-policy': policy, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' });
-      response.end(request.method === 'HEAD' ? undefined : body);
-    };
+  return (request, requestURL = new URL(request.url)) => {
+    const headers = { 'content-security-policy': policy, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' };
+    const send = (status, type, body) => new Response(request.method === 'HEAD' ? null : body, {
+      status, headers: { ...headers, 'content-type': type },
+    });
+    const redirect = location => new Response(null, { status: 302, headers: { ...headers, location } });
     if (!['GET', 'HEAD'].includes(request.method)) return send(405, 'application/json', '{"error":"Live LMS actions are unavailable in the mirror."}');
     try {
       const latest = fs.statSync(manifestFile).mtimeMs;
@@ -378,22 +378,23 @@ export function serveLmsMirror(directory, port) {
         solves = availableSolves(manifest);
         privacy = createMirrorPrivacy(readMirrorIdentity(directory, manifest));
       }
-      const url = new URL(request.url, origin);
+      const url = new URL(origin);
+      url.pathname = requestURL.pathname;
+      url.search = requestURL.search;
+      const publicOrigin = requestURL.origin;
       if (Object.hasOwn(solveBarFiles, url.pathname)) {
         const asset = solveBarFiles[url.pathname];
         return send(200, asset.type, fs.readFileSync(new URL(asset.name, import.meta.url)));
       }
       if (url.pathname === '/') {
-        response.writeHead(302, { location: '/dashboard' });
-        return response.end();
+        return redirect('/dashboard');
       }
       if (url.pathname === '/_mirror/random') {
         const question = solves.length ? solves[randomInt(solves.length)] : null;
-        response.writeHead(302, { location: question?.href || '/dashboard', 'cache-control': 'no-store' });
-        return response.end();
+        return redirect(question?.href || '/dashboard');
       }
       if (/^\/profile(?:\/|$)/.test(url.pathname)) return send(404, 'text/plain; charset=utf-8', 'Profile unavailable in the local mirror.');
-      if (url.pathname === '/dashboard' && !request.headers.rsc && !url.searchParams.has('_rsc')) {
+      if (url.pathname === '/dashboard' && !request.headers.has('rsc') && !url.searchParams.has('_rsc')) {
         return send(200, 'text/html; charset=utf-8', dashboard(manifest, solves.length));
       }
       if (url.pathname === '/_mirror/index') {
@@ -404,7 +405,7 @@ export function serveLmsMirror(directory, port) {
         }).join('');
         return send(200, 'text/html; charset=utf-8', '<!doctype html><meta charset="utf-8"><title>LMS dynamic mirror</title><h1>LMS dynamic mirror</h1><ul>' + rows + '</ul>');
       }
-      if (request.headers.rsc || url.searchParams.has('_rsc')) {
+      if (request.headers.has('rsc') || url.searchParams.has('_rsc')) {
         // Next.js falls back to a normal document load when an RSC request
         // gets HTML. That uses the complete captured page for this URL.
         return send(200, 'text/html; charset=utf-8', '<!doctype html>');
@@ -424,9 +425,9 @@ export function serveLmsMirror(directory, port) {
       if (!/^assets\/[a-f0-9]{64}$/.test(hit.file)) return send(404, 'text/plain', 'Resource unavailable');
       let body = fs.readFileSync(path.join(directory, hit.file));
       if (/\b(?:html|javascript|css|json)\b/i.test(hit.contentType)) {
-        let content = body.toString('utf8').replaceAll(origin, local);
+        let content = body.toString('utf8').replaceAll(origin, publicOrigin);
         for (const host of cdn) {
-          content = content.replaceAll('https://' + host, local + '/_mirror/external/' + host);
+          content = content.replaceAll('https://' + host, publicOrigin + '/_mirror/external/' + host);
         }
         if (url.pathname === '/api/auth/session') content = privacy.session(content);
         else if (/\b(?:html|json)\b/i.test(hit.contentType)) content = privacy.text(content);
@@ -448,9 +449,29 @@ export function serveLmsMirror(directory, port) {
         }
         body = content;
       }
-      send(hit.status, hit.contentType, body);
+      return send(hit.status, hit.contentType, body);
     } catch {
-      send(500, 'text/plain; charset=utf-8', 'Could not read local mirror data.');
+      return send(500, 'text/plain; charset=utf-8', 'Could not read local mirror data.');
+    }
+  };
+}
+
+export function serveLmsMirror(directory, port) {
+  const handle = createLmsMirrorHandler(directory);
+  const local = 'http://127.0.0.1:' + port;
+  const server = http.createServer(async (request, response) => {
+    try {
+      const url = new URL(request.url, local);
+      if (url.origin !== local) {
+        response.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' });
+        return response.end('Invalid request URL.');
+      }
+      const result = handle({ method: request.method, headers: new Headers(request.headers) }, url);
+      response.writeHead(result.status, Object.fromEntries(result.headers));
+      response.end(result.body ? Buffer.from(await result.arrayBuffer()) : undefined);
+    } catch {
+      if (!response.headersSent) response.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
+      response.end('Could not read local mirror data.');
     }
   });
   server.listen(port, '127.0.0.1', () => console.log(`LMS dynamic mirror ready at ${local}/ (${local}/_mirror/index lists all routes)`));
