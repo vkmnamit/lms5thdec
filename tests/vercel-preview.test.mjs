@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,41 +6,23 @@ import test from 'node:test';
 import nodeHandler, { handleVercelPreview } from '../api/mirror.mjs';
 
 const site = 'https://preview.example.test';
-const dispatch = (route, headers, method) => handleVercelPreview(new Request(new URL(route, site), { headers, method }));
+const dispatch = (route, method) => handleVercelPreview(new Request(new URL(route, site), { method }));
 
-test('Vercel preview fails closed and serves the mirror only after authentication', async t => {
-  const originalPassword = process.env.LMS_PREVIEW_PASSWORD;
-  t.after(() => {
-    if (originalPassword === undefined) delete process.env.LMS_PREVIEW_PASSWORD;
-    else process.env.LMS_PREVIEW_PASSWORD = originalPassword;
-  });
-
-  delete process.env.LMS_PREVIEW_PASSWORD;
-  assert.equal(dispatch('/dashboard').status, 503);
-  assert.equal(dispatch('/api/mirror?__lms_replay_path=%2F_mirror%2Fsolve-nav.js').status, 503);
-
-  const password = randomBytes(24).toString('hex');
-  process.env.LMS_PREVIEW_PASSWORD = password;
-  const authorization = 'Basic ' + Buffer.from('preview:' + password).toString('base64');
-  const valid = { authorization };
-  const denied = dispatch('/api/mirror?__lms_replay_path=%2Fdashboard', { authorization: 'Basic d3Jvbmc6d3Jvbmc=' });
-  assert.equal(denied.status, 401);
-  assert.match(denied.headers.get('www-authenticate'), /^Basic /);
-  assert.equal(dispatch('/_mirror/solve-nav.js').status, 401);
-
-  const root = dispatch('/api/mirror?__lms_replay_path=%2F', valid);
+test('Vercel opens the dashboard and solve pages without a password', async () => {
+  const root = dispatch('/api/mirror?__lms_replay_path=%2F');
   assert.equal(root.status, 302);
   assert.equal(root.headers.get('location'), '/dashboard');
 
-  const dashboard = dispatch('/dashboard', valid);
+  const dashboard = dispatch('/dashboard');
   assert.equal(dashboard.status, 200);
   assert.match(await dashboard.text(), /Start random practice/);
-  assert.match(dashboard.headers.get('cache-control'), /private, no-store/);
+  assert.equal(dashboard.headers.get('www-authenticate'), null);
+  assert.match(dashboard.headers.get('cache-control'), /no-store/);
 
   let nodeStatus, nodeBody;
   await nodeHandler({
     method: 'GET', url: '/api/mirror', query: { __lms_replay_path: '/dashboard' },
-    headers: { host: 'preview.example.test', authorization },
+    headers: { host: 'preview.example.test' },
   }, {
     writeHead(status) { nodeStatus = status; },
     end(body) { nodeBody = body; },
@@ -49,7 +30,7 @@ test('Vercel preview fails closed and serves the mirror only after authenticatio
   assert.equal(nodeStatus, 200);
   assert.match(nodeBody.toString(), /Start random practice/);
 
-  const assets = dispatch('/api/mirror?__lms_replay_path=%2F_mirror%2Fsolve-nav.js', valid);
+  const assets = dispatch('/api/mirror?__lms_replay_path=%2F_mirror%2Fsolve-nav.js');
   assert.equal(assets.status, 200);
   assert.match(await assets.text(), /sessionStorage/);
 
@@ -60,7 +41,7 @@ test('Vercel preview fails closed and serves the mirror only after authenticatio
   const original = new URL(solve.url);
   const rewrite = new URL('/api/mirror' + original.search, site);
   rewrite.searchParams.set('__lms_replay_path', original.pathname);
-  const question = handleVercelPreview(new Request(rewrite, { headers: valid }));
+  const question = handleVercelPreview(new Request(rewrite));
   assert.equal(question.status, 200);
   const html = await question.text();
   assert.match(html, /mirror-solve-nav-data/);
@@ -69,13 +50,13 @@ test('Vercel preview fails closed and serves the mirror only after authenticatio
   const script = Object.entries(manifest.entries).find(([, entry]) =>
     entry.contentType.includes('javascript') &&
     fs.readFileSync(path.join(dataDirectory, entry.file), 'utf8').includes('https://cdn.jsdelivr.net/'));
-  const servedScript = await dispatch(new URL(script[0]).pathname, valid).text();
+  const servedScript = await dispatch(new URL(script[0]).pathname).text();
   assert(servedScript.includes(site + '/_mirror/external/cdn.jsdelivr.net/'));
 
-  const random = dispatch('/_mirror/random', valid);
+  const random = dispatch('/_mirror/random');
   assert.equal(random.status, 302);
   assert.match(random.headers.get('location'), /^\/problems\/[^/]+\/solve/);
-  assert.equal(dispatch('/profile', valid).status, 404);
-  assert.equal(dispatch('/mirror-data/manifest.json', valid).status, 404);
-  assert.equal(await dispatch('/dashboard', valid, 'HEAD').text(), '');
+  assert.equal(dispatch('/profile').status, 404);
+  assert.equal(dispatch('/mirror-data/manifest.json').status, 404);
+  assert.equal(await dispatch('/dashboard', 'HEAD').text(), '');
 });

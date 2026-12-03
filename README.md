@@ -12,7 +12,7 @@ The private repository contains an anonymized preview. Session credentials, acco
 
 Connect this repository with the root directory set to the repository root. The committed Vercel configuration creates a Node function for the dashboard, question pages, and assets. It packages the preview data with that function, outside the public static files.
 
-In the Vercel project, add `LMS_PREVIEW_PASSWORD` to the environment you are deploying, then deploy the latest commit. Open `/dashboard` and enter `preview` as the username and the preview password you set. Choose a password separate from your LMS login. Without a configured preview password, the hosted archive remains locked.
+Deploy the latest commit and open `/dashboard` on the deployment URL. The app opens directly, without a password prompt. The previous `LMS_PREVIEW_PASSWORD` setting is unused. `mirror-data` is the sanitized archive approved for sharing. Keep new signed-in captures local unless you have permission to publish them.
 
 ## Refresh the local capture
 

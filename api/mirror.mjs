@@ -1,32 +1,15 @@
 import path from 'node:path';
-import { createHash, timingSafeEqual } from 'node:crypto';
 import { createLmsMirrorHandler } from '../dynamic-mirror-lms.mjs';
 
 const routeParameter = '__lms_replay_path';
 const headers = {
-  'cache-control': 'private, no-store',
+  'cache-control': 'no-store',
   'content-type': 'text/plain; charset=utf-8',
   'x-robots-tag': 'noindex, nofollow',
 };
-const digest = value => createHash('sha256').update(value).digest();
 let replay;
 
 export function handleVercelPreview(request) {
-  const password = process.env.LMS_PREVIEW_PASSWORD;
-  if (!password) {
-    return new Response('Set LMS_PREVIEW_PASSWORD in the Vercel environment and redeploy to enable this preview.', {
-      status: 503, headers,
-    });
-  }
-
-  const credential = request.headers.get('authorization')?.match(/^Basic ([A-Za-z0-9+/]+={0,2})$/i);
-  const supplied = credential ? Buffer.from(credential[1], 'base64') : '';
-  if (!credential || !timingSafeEqual(digest(supplied), digest('preview:' + password))) {
-    return new Response('This LMS practice preview requires its preview password.', {
-      status: 401, headers: { ...headers, 'www-authenticate': 'Basic realm="LMS practice preview", charset="UTF-8"' },
-    });
-  }
-
   const url = new URL(request.url);
   const routedPath = url.searchParams.get(routeParameter);
   if (url.pathname === '/api/mirror' || url.pathname === '/api/mirror/') {
@@ -39,7 +22,7 @@ export function handleVercelPreview(request) {
 
   replay ??= createLmsMirrorHandler(path.join(process.cwd(), 'mirror-data'));
   const response = replay(request, url);
-  response.headers.set('cache-control', 'private, no-store');
+  response.headers.set('cache-control', 'no-store');
   response.headers.set('x-robots-tag', 'noindex, nofollow');
   return response;
 }
