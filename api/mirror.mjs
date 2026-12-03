@@ -43,7 +43,14 @@ export default async function handler(request, response) {
     }
     for (const [key, value] of Object.entries(request.query || {})) {
       if (url.searchParams.has(key)) continue;
-      for (const item of Array.isArray(value) ? value : [value]) {
+      const values = Array.isArray(value) ? value : [value];
+      if (key === routeParameter && values.length > 1) {
+        const segments = values.map(item => typeof item === 'string' ? item.replace(/^\/+|\/+$/g, '') : '')
+          .filter(Boolean);
+        if (segments.length) url.searchParams.set(key, '/' + segments.join('/'));
+        continue;
+      }
+      for (const item of values) {
         if (typeof item === 'string') url.searchParams.append(key, item);
       }
     }
