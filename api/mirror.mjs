@@ -63,6 +63,7 @@ export default async function handler(request, response) {
     const result = handleVercelPreview({ url: url.href, method: request.method, headers: new Headers(request.headers) });
     if (result.status === 404) {
       result.headers.set('x-mirror-route-debug', JSON.stringify({
+        requestPath: url.pathname,
         urlValues: url.searchParams.getAll(routeParameter),
         queryValue: request.query?.[routeParameter],
       }));
