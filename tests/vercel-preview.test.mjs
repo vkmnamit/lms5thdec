@@ -7,6 +7,25 @@ import nodeHandler, { handleVercelPreview } from '../api/mirror.mjs';
 
 const site = 'https://preview.example.test';
 const dispatch = (route, method) => handleVercelPreview(new Request(new URL(route, site), { method }));
+const vercelConfig = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+
+test('Vercel routes course and problem URLs through the mirror function', async () => {
+  const paths = [
+    ['/courses/:coursePath*', '/courses/competitive-coding'],
+    ['/courses/:coursePath*', '/courses/competitive-coding/lessons'],
+    ['/problems/:problemPath*', '/problems/os26-32-follow-the-fat-chain/solve'],
+  ];
+
+  for (const [source, path] of paths) {
+    const rewrite = vercelConfig.rewrites.find(route => route.source === source);
+    assert.ok(rewrite, `Missing Vercel rewrite for ${source}`);
+    const prefix = source.slice(0, source.indexOf('/:'));
+    const suffix = path.slice(prefix.length + 1);
+    const destination = rewrite.destination.replace(source.slice(source.indexOf(':')), suffix);
+    const response = handleVercelPreview(new Request(new URL(destination, site)));
+    assert.equal(response.status, 200, path);
+  }
+});
 
 test('Vercel opens the dashboard and solve pages without a password', async () => {
   const root = dispatch('/api/mirror?__lms_replay_path=%2F');

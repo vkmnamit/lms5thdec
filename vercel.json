@@ -11,6 +11,14 @@
   },
   "rewrites": [
     { "source": "/", "destination": "/api/mirror?__lms_replay_path=/" },
+    {
+      "source": "/courses/:coursePath*",
+      "destination": "/api/mirror?__lms_replay_path=/courses/:coursePath*"
+    },
+    {
+      "source": "/problems/:problemPath*",
+      "destination": "/api/mirror?__lms_replay_path=/problems/:problemPath*"
+    },
     { "source": "/:path*", "destination": "/api/mirror?__lms_replay_path=/:path*" }
   ]
 }
