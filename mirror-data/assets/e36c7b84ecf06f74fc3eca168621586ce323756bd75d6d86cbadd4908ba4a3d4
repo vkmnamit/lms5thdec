@@ -1,0 +1,1 @@
+{"enabled":true,"requiresAcknowledgement":false,"editorial":"**Approach:** Classic binary search — maintain low, high pointers and check mid.\n\n**Time Complexity:** O(log n)\n**Space Complexity:** O(1)"}

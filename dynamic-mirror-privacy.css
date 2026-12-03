@@ -1,0 +1,28 @@
+a:is([href="/profile"], [href^="/profile/"], [href^="/profile?"]),
+header button.rounded-full[aria-haspopup="menu"] {
+  display: none !important;
+}
+
+.mirror-dashboard {
+  margin: 0;
+  padding: 2rem max(1.25rem, calc((100vw - 64rem) / 2));
+  font: 1rem/1.5 system-ui, sans-serif;
+  color: #162238;
+  background: #f5f7fa;
+}
+
+.mirror-dashboard header { margin-bottom: 2rem; }
+.mirror-dashboard header p { color: #45546a; }
+.mirror-dashboard h1 { margin: 0; }
+.mirror-dashboard nav, .mirror-dashboard ul { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.mirror-dashboard ul { padding: 0; list-style: none; }
+.mirror-dashboard a {
+  display: block;
+  border: 1px solid #d7dfec;
+  border-radius: 0.55rem;
+  padding: 0.65rem 0.95rem;
+  color: #234581;
+  background: #fff;
+  text-decoration: none;
+}
+.mirror-dashboard a:hover, .mirror-dashboard a:focus-visible { border-color: #446dcc; }

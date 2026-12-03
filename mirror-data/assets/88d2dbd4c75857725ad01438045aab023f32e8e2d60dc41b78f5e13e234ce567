@@ -1,0 +1,1 @@
+{"enabled":true,"requiresAcknowledgement":false,"editorial":"**Approach:** Use a stack. Push opening brackets. On closing, check if top matches. If mismatch or empty, invalid.\n\n**Time Complexity:** O(n)\n**Space Complexity:** O(n)"}

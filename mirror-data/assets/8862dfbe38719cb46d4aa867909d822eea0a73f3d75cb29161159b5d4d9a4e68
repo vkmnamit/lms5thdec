@@ -1,0 +1,1 @@
+{"enabled":true,"requiresAcknowledgement":false,"editorial":"**Approach:** Modified merge sort. While merging, count inversions when an element from the right half is placed before elements remaining in the left half.\n\n**Time Complexity:** O(n log n)\n**Space Complexity:** O(n)"}

@@ -1,0 +1,1 @@
+{"enabled":true,"requiresAcknowledgement":false,"editorial":"**Approach:** Binary lifting — precompute up[k][v] = 2^k-th ancestor of v. LCA: lift deeper node, then lift both until they meet.\n\n**Time Complexity:** O(n log n) preprocessing, O(log n) per query\n**Space Complexity:** O(n log n)"}

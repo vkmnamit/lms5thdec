@@ -1,0 +1,1 @@
+{"enabled":true,"requiresAcknowledgement":false,"editorial":"**Approach:** Min-heap priority queue. Relax edges greedily. Skip stale entries in the heap.\n\n**Time Complexity:** O((V + E) log V)\n**Space Complexity:** O(V + E)"}

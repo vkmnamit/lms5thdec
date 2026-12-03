@@ -1,0 +1,6 @@
+node_modules/
+output/
+.env*
+namit_cookie.json
+*storage-state*.json
+*.log

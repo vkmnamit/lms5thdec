@@ -1,0 +1,1 @@
+{"enabled":true,"requiresAcknowledgement":false,"editorial":"**Approach:** Iterative — maintain prev, curr, next pointers. Move through the list reversing each link.\n\n**Time Complexity:** O(n)\n**Space Complexity:** O(1)"}

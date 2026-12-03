@@ -1,0 +1,1 @@
+{"enabled":true,"requiresAcknowledgement":false,"editorial":"**Approach:** Kruskal's algorithm — sort edges by weight, use Union-Find to greedily add edges that connect different components.\n\n**Time Complexity:** O(m log m)\n**Space Complexity:** O(n + m)"}

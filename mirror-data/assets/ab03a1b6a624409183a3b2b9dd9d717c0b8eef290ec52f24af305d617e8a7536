@@ -1,0 +1,1 @@
+{"enabled":true,"requiresAcknowledgement":false,"editorial":"**Approach (Floyd's Cycle Detection):** Use slow/fast pointers. If they meet, there's a cycle.\n\nIn this simplified version, we just check if pos >= 0.\n\n**Time Complexity:** O(n)\n**Space Complexity:** O(1)"}

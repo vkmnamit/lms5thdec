@@ -1,0 +1,13 @@
+{
+  "name": "lms5thdec-preview",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node preview-lms.mjs",
+    "capture": "node dynamic-mirror.mjs --lms-batch",
+    "extract": "node extract-lms-urls.mjs"
+  },
+  "dependencies": { "playwright": "^1.63.0" }
+}

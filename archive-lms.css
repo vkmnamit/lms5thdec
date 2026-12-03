@@ -1,0 +1,35 @@
+:root { color-scheme: light; font: 17px/1.6 system-ui, sans-serif; color: #212a26; background: #f7f4ed; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.shell { width: min(960px, calc(100% - 40px)); margin-inline: auto; }
+header { background: #263a32; color: #f7f4ed; padding: 14px 0; }
+header .shell { display: flex; align-items: center; justify-content: space-between; gap: 12px 26px; flex-wrap: wrap; }
+.brand { font-weight: 700; letter-spacing: .03em; margin: 0; }
+nav { display: flex; gap: 6px 18px; flex-wrap: wrap; }
+header a { color: #f7f4ed; }
+a { color: #216353; text-underline-offset: .18em; }
+a:hover { text-decoration-thickness: 2px; }
+main { background: #fffdf8; border: 1px solid #dedacf; padding: clamp(18px, 4vw, 48px); margin-block: 30px; overflow-wrap: anywhere; }
+h1, h2 { font-family: Georgia, serif; font-weight: 600; line-height: 1.2; }
+h1 { font-size: clamp(2rem, 5vw, 3.35rem); margin: 0 0 24px; }
+h2 { font-size: 1.6rem; margin: .4em 0 .7em; }
+h3, h4 { line-height: 1.3; margin-bottom: .5em; }
+section + section { margin-top: 28px; border-top: 1px solid #dedacf; padding-top: 24px; }
+.metadata, footer, small { color: #516058; }
+.plain { white-space: pre-wrap; }
+.example { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.example h4 { margin-top: 0; }
+pre, textarea { background: #eef1eb; border: 1px solid #d4ddd3; padding: 12px; border-radius: 4px; font: .93rem/1.5 ui-monospace, monospace; }
+pre { overflow-x: auto; margin: 0 0 12px; }
+textarea { display: block; width: 100%; min-height: 200px; color: inherit; resize: vertical; }
+.editor { display: block; margin-block: 10px; }
+details { padding: 8px 0; }
+summary { cursor: pointer; font-weight: 600; }
+img { max-width: 100%; height: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .94rem; }
+th, td { border: 1px solid #d4ddd3; padding: 6px 10px; text-align: left; }
+blockquote { border-left: 3px solid #60857a; padding-left: 14px; margin-left: 0; }
+li { padding-block: 2px; }
+.captured :is(h1, h2) { font-size: 1.35rem; margin-top: 18px; }
+.captured div > a + a, .captured span > a + a { margin-left: .7em; }
+footer { margin-bottom: 36px; }
